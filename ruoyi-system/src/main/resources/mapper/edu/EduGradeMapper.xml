@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.edu.EduGradeMapper">
+    <resultMap type="com.ruoyi.system.domain.edu.EduGrade" id="EduGradeResult">
+        <id property="gradeId" column="grade_id" />
+        <result property="selectionId" column="selection_id" />
+        <result property="usualScore" column="usual_score" />
+        <result property="finalScore" column="final_score" />
+        <result property="totalScore" column="total_score" />
+        <result property="makeupScore" column="makeup_score" />
+        <result property="effectiveScore" column="effective_score" />
+        <result property="gradeLevel" column="grade_level" />
+        <result property="gradePoint" column="grade_point" />
+        <result property="scoreType" column="score_type" />
+        <result property="gradeMark" column="grade_mark" />
+        <result property="isSubmitted" column="is_submitted" />
+        <result property="studentNo" column="student_no" />
+        <result property="studentName" column="student_name" />
+        <result property="courseName" column="course_name" />
+        <result property="teacherName" column="teacher_name" />
+        <result property="openCourseId" column="open_course_id" />
+        <result property="termId" column="term_id" />
+        <result property="createBy" column="create_by" />
+        <result property="createTime" column="create_time" />
+        <result property="updateBy" column="update_by" />
+        <result property="updateTime" column="update_time" />
+        <result property="remark" column="remark" />
+    </resultMap>
+
+    <sql id="selectEduGradeVo">
+        select t.grade_id, t.selection_id, t.usual_score, t.final_score, t.total_score, t.makeup_score, t.effective_score,
+               t.grade_level, t.grade_point, t.score_type, t.grade_mark, t.is_submitted,
+               t.create_by, t.create_time, t.update_by, t.update_time, t.remark,
+               s.student_no, s.student_name, c.course_name, te.teacher_name, sel.open_course_id, sel.term_id
+          from edu_grade t
+          left join edu_selection sel on sel.selection_id = t.selection_id
+          left join edu_student s on s.student_id = sel.student_id
+          left join edu_course c on c.course_id = sel.course_id
+          left join edu_open_course oc on oc.open_course_id = sel.open_course_id
+          left join edu_teacher te on te.teacher_id = oc.teacher_id
+    </sql>
+
+    <select id="selectEduGradeList" parameterType="com.ruoyi.system.domain.edu.EduGrade" resultMap="EduGradeResult">
+        <include refid="selectEduGradeVo"/>
+        <where>
+            <if test="selectionId != null"> and t.selection_id = #{selectionId}</if>
+            <if test="scoreType != null and scoreType != ''"> and t.score_type = #{scoreType}</if>
+            <if test="isSubmitted != null and isSubmitted != ''"> and t.is_submitted = #{isSubmitted}</if>
+            <if test="termId != null"> and sel.term_id = #{termId}</if>
+            <if test="openCourseId != null"> and sel.open_course_id = #{openCourseId}</if>
+            <if test="params.teacherId != null"> and oc.teacher_id = #{params.teacherId}</if>
+            <if test="params.studentId != null"> and sel.student_id = #{params.studentId}</if>
+        </where>
+        order by t.grade_id desc
+    </select>
+
+    <select id="selectEduGradeById" parameterType="Long" resultMap="EduGradeResult">
+        <include refid="selectEduGradeVo"/>
+        where t.grade_id = #{gradeId}
+    </select>
+
+    <insert id="insertEduGrade" parameterType="com.ruoyi.system.domain.edu.EduGrade" useGeneratedKeys="true" keyProperty="gradeId">
+        insert into edu_grade (grade_id, selection_id, usual_score, final_score, total_score, makeup_score, effective_score, grade_level, grade_point, score_type, grade_mark, is_submitted, create_by, create_time, remark)
+        values (#{gradeId}, #{selectionId}, #{usualScore}, #{finalScore}, #{totalScore}, #{makeupScore}, #{effectiveScore}, #{gradeLevel}, #{gradePoint}, #{scoreType}, #{gradeMark}, #{isSubmitted}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updateEduGrade" parameterType="com.ruoyi.system.domain.edu.EduGrade">
+        update edu_grade
+        <set>
+            <if test="selectionId != null">selection_id = #{selectionId},</if>
+            <if test="usualScore != null">usual_score = #{usualScore},</if>
+            <if test="finalScore != null">final_score = #{finalScore},</if>
+            <if test="totalScore != null">total_score = #{totalScore},</if>
+            <if test="makeupScore != null">makeup_score = #{makeupScore},</if>
+            <if test="effectiveScore != null">effective_score = #{effectiveScore},</if>
+            <if test="gradeLevel != null">grade_level = #{gradeLevel},</if>
+            <if test="gradePoint != null">grade_point = #{gradePoint},</if>
+            <if test="scoreType != null">score_type = #{scoreType},</if>
+            <if test="gradeMark != null">grade_mark = #{gradeMark},</if>
+            <if test="isSubmitted != null">is_submitted = #{isSubmitted},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate(),
+            <if test="remark != null">remark = #{remark}</if>
+        </set>
+        where grade_id = #{gradeId}
+    </update>
+
+    <delete id="deleteEduGradeById" parameterType="Long">
+        delete from edu_grade where grade_id = #{gradeId}
+    </delete>
+
+    <delete id="deleteEduGradeByIds" parameterType="Long">
+        delete from edu_grade where grade_id in
+        <foreach item="gradeId" collection="array" open="(" separator="," close=")">
+            #{gradeId}
+        </foreach>
+    </delete>
+
+    <select id="selectEduGradeBySelectionId" parameterType="Long" resultMap="EduGradeResult">
+        <include refid="selectEduGradeVo"/>
+        where t.selection_id = #{selectionId}
+    </select>
+
+    <update id="updateSubmitByOpenCourseId">
+        update edu_grade g
+          join edu_selection s on s.selection_id = g.selection_id
+           set g.is_submitted = #{isSubmitted}, g.update_by = #{updateBy}, g.update_time = sysdate()
+         where s.open_course_id = #{openCourseId}
+    </update>
+
+    <select id="callStudentTranscript" statementType="CALLABLE" resultType="map">
+        {CALL proc_student_transcript(#{pStudentId}, #{pTermId})}
+    </select>
+
+    <select id="callCourseGradeDistribution" statementType="CALLABLE" resultType="map">
+        {CALL proc_course_grade_distribution(#{pOpenCourseId})}
+    </select>
+
+</mapper>

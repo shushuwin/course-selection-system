@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.edu.EduStudentMapper">
+    <resultMap type="com.ruoyi.system.domain.edu.EduStudent" id="EduStudentResult">
+        <id property="studentId" column="student_id" />
+        <result property="studentNo" column="student_no" />
+        <result property="userId" column="user_id" />
+        <result property="studentName" column="student_name" />
+        <result property="sex" column="sex" />
+        <result property="deptId" column="dept_id" />
+        <result property="major" column="major" />
+        <result property="gradeYear" column="grade_year" />
+        <result property="maxCredit" column="max_credit" />
+        <result property="status" column="status" />
+        <result property="createBy" column="create_by" />
+        <result property="createTime" column="create_time" />
+        <result property="updateBy" column="update_by" />
+        <result property="updateTime" column="update_time" />
+        <result property="remark" column="remark" />
+    </resultMap>
+
+    <sql id="selectEduStudentVo">
+        select student_id, student_no, user_id, student_name, sex, dept_id, major, grade_year, max_credit, status, create_by, create_time, update_by, update_time, remark from edu_student t
+    </sql>
+
+    <select id="selectEduStudentList" parameterType="com.ruoyi.system.domain.edu.EduStudent" resultMap="EduStudentResult">
+        <include refid="selectEduStudentVo"/>
+        <where>
+            <if test="studentNo != null and studentNo != ''"> and student_no like concat('%', #{studentNo}, '%')</if>
+            <if test="studentName != null and studentName != ''"> and student_name like concat('%', #{studentName}, '%')</if>
+            <if test="major != null and major != ''"> and major like concat('%', #{major}, '%')</if>
+            <if test="gradeYear != null"> and grade_year = #{gradeYear}</if>
+            <if test="status != null and status != ''"> and status = #{status}</if>
+        </where>
+        order by student_id desc
+    </select>
+
+    <select id="selectEduStudentById" parameterType="Long" resultMap="EduStudentResult">
+        <include refid="selectEduStudentVo"/>
+        where t.student_id = #{studentId}
+    </select>
+
+    <insert id="insertEduStudent" parameterType="com.ruoyi.system.domain.edu.EduStudent" useGeneratedKeys="true" keyProperty="studentId">
+        insert into edu_student (student_id, student_no, user_id, student_name, sex, dept_id, major, grade_year, max_credit, status, create_by, create_time, remark)
+        values (#{studentId}, #{studentNo}, #{userId}, #{studentName}, #{sex}, #{deptId}, #{major}, #{gradeYear}, #{maxCredit}, #{status}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updateEduStudent" parameterType="com.ruoyi.system.domain.edu.EduStudent">
+        update edu_student
+        <set>
+            <if test="studentNo != null">student_no = #{studentNo},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="studentName != null">student_name = #{studentName},</if>
+            <if test="sex != null">sex = #{sex},</if>
+            <if test="deptId != null">dept_id = #{deptId},</if>
+            <if test="major != null">major = #{major},</if>
+            <if test="gradeYear != null">grade_year = #{gradeYear},</if>
+            <if test="maxCredit != null">max_credit = #{maxCredit},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate(),
+            <if test="remark != null">remark = #{remark}</if>
+        </set>
+        where student_id = #{studentId}
+    </update>
+
+    <delete id="deleteEduStudentById" parameterType="Long">
+        delete from edu_student where student_id = #{studentId}
+    </delete>
+
+    <delete id="deleteEduStudentByIds" parameterType="Long">
+        delete from edu_student where student_id in
+        <foreach item="studentId" collection="array" open="(" separator="," close=")">
+            #{studentId}
+        </foreach>
+    </delete>
+
+    <select id="selectEduStudentByUserId" parameterType="Long" resultMap="EduStudentResult">
+        <include refid="selectEduStudentVo"/>
+        where t.user_id = #{userId}
+    </select>
+
+</mapper>

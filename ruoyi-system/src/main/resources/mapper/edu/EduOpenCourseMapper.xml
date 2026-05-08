@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.edu.EduOpenCourseMapper">
+    <resultMap type="com.ruoyi.system.domain.edu.EduOpenCourse" id="EduOpenCourseResult">
+        <id property="openCourseId" column="open_course_id" />
+        <result property="termId" column="term_id" />
+        <result property="courseId" column="course_id" />
+        <result property="teacherId" column="teacher_id" />
+        <result property="classroom" column="classroom" />
+        <result property="timeSlot" column="time_slot" />
+        <result property="capacity" column="capacity" />
+        <result property="selectedCount" column="selected_count" />
+        <result property="status" column="status" />
+        <result property="termName" column="term_name" />
+        <result property="courseName" column="course_name" />
+        <result property="courseCode" column="course_code" />
+        <result property="teacherName" column="teacher_name" />
+        <result property="teacherNo" column="teacher_no" />
+        <result property="credit" column="credit" />
+        <result property="scoreType" column="score_type" />
+        <result property="createBy" column="create_by" />
+        <result property="createTime" column="create_time" />
+        <result property="updateBy" column="update_by" />
+        <result property="updateTime" column="update_time" />
+        <result property="remark" column="remark" />
+    </resultMap>
+
+    <sql id="selectEduOpenCourseVo">
+        select t.open_course_id, t.term_id, t.course_id, t.teacher_id, t.classroom, t.time_slot, t.capacity, t.selected_count, t.status,
+               t.create_by, t.create_time, t.update_by, t.update_time, t.remark,
+               tm.term_name, c.course_code, c.course_name, c.credit, c.score_type, te.teacher_no, te.teacher_name
+          from edu_open_course t
+          left join edu_term tm on tm.term_id = t.term_id
+          left join edu_course c on c.course_id = t.course_id
+          left join edu_teacher te on te.teacher_id = t.teacher_id
+    </sql>
+
+    <select id="selectEduOpenCourseList" parameterType="com.ruoyi.system.domain.edu.EduOpenCourse" resultMap="EduOpenCourseResult">
+        <include refid="selectEduOpenCourseVo"/>
+        <where>
+            <if test="termId != null"> and t.term_id = #{termId}</if>
+            <if test="courseId != null"> and t.course_id = #{courseId}</if>
+            <if test="teacherId != null"> and t.teacher_id = #{teacherId}</if>
+            <if test="courseName != null and courseName != ''"> and c.course_name like concat('%', #{courseName}, '%')</if>
+            <if test="teacherName != null and teacherName != ''"> and te.teacher_name like concat('%', #{teacherName}, '%')</if>
+            <if test="status != null and status != ''"> and t.status = #{status}</if>
+        </where>
+        order by t.open_course_id desc
+    </select>
+
+    <select id="selectEduOpenCourseById" parameterType="Long" resultMap="EduOpenCourseResult">
+        <include refid="selectEduOpenCourseVo"/>
+        where t.open_course_id = #{openCourseId}
+    </select>
+
+    <insert id="insertEduOpenCourse" parameterType="com.ruoyi.system.domain.edu.EduOpenCourse" useGeneratedKeys="true" keyProperty="openCourseId">
+        insert into edu_open_course (open_course_id, term_id, course_id, teacher_id, classroom, time_slot, capacity, selected_count, status, create_by, create_time, remark)
+        values (#{openCourseId}, #{termId}, #{courseId}, #{teacherId}, #{classroom}, #{timeSlot}, #{capacity}, #{selectedCount}, #{status}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updateEduOpenCourse" parameterType="com.ruoyi.system.domain.edu.EduOpenCourse">
+        update edu_open_course
+        <set>
+            <if test="termId != null">term_id = #{termId},</if>
+            <if test="courseId != null">course_id = #{courseId},</if>
+            <if test="teacherId != null">teacher_id = #{teacherId},</if>
+            <if test="classroom != null">classroom = #{classroom},</if>
+            <if test="timeSlot != null">time_slot = #{timeSlot},</if>
+            <if test="capacity != null">capacity = #{capacity},</if>
+            <if test="selectedCount != null">selected_count = #{selectedCount},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate(),
+            <if test="remark != null">remark = #{remark}</if>
+        </set>
+        where open_course_id = #{openCourseId}
+    </update>
+
+    <delete id="deleteEduOpenCourseById" parameterType="Long">
+        delete from edu_open_course where open_course_id = #{openCourseId}
+    </delete>
+
+    <delete id="deleteEduOpenCourseByIds" parameterType="Long">
+        delete from edu_open_course where open_course_id in
+        <foreach item="openCourseId" collection="array" open="(" separator="," close=")">
+            #{openCourseId}
+        </foreach>
+    </delete>
+
+    <select id="selectAvailableOpenCourseList" parameterType="com.ruoyi.system.domain.edu.EduOpenCourse" resultMap="EduOpenCourseResult">
+        <include refid="selectEduOpenCourseVo"/>
+        <where>
+            and t.status = '0'
+            <if test="termId != null">and t.term_id = #{termId}</if>
+            <if test="courseName != null and courseName != ''">and c.course_name like concat('%', #{courseName}, '%')</if>
+            <if test="teacherId != null">and t.teacher_id = #{teacherId}</if>
+        </where>
+        order by t.open_course_id desc
+    </select>
+
+    <select id="countConflict" resultType="int">
+        select count(1) from edu_open_course
+        where term_id = #{termId}
+          and time_slot = #{timeSlot}
+          and status = '0'
+          and (classroom = #{classroom} or teacher_id = #{teacherId})
+          <if test="excludeId != null">and open_course_id != #{excludeId}</if>
+    </select>
+
+    <select id="countByTeacherIds" resultType="int">
+        select count(*) from edu_open_course
+        where teacher_id in
+        <foreach item="teacherId" collection="array" open="(" separator="," close=")">
+            #{teacherId}
+        </foreach>
+    </select>
+
+    <select id="countByCourseIds" resultType="int">
+        select count(*) from edu_open_course
+        where course_id in
+        <foreach item="courseId" collection="array" open="(" separator="," close=")">
+            #{courseId}
+        </foreach>
+    </select>
+
+    <select id="selectConflict" resultMap="EduOpenCourseResult">
+        <include refid="selectEduOpenCourseVo"/>
+        where t.term_id = #{termId}
+          and t.time_slot = #{timeSlot}
+          and (t.classroom = #{classroom} or t.teacher_id = #{teacherId})
+          <if test="excludeId != null">
+            and t.open_course_id != #{excludeId}
+          </if>
+        limit 1
+    </select>
+
+</mapper>

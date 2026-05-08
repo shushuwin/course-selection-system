@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.edu.EduSelectionMapper">
+    <resultMap type="com.ruoyi.system.domain.edu.EduSelection" id="EduSelectionResult">
+        <id property="selectionId" column="selection_id" />
+        <result property="studentId" column="student_id" />
+        <result property="openCourseId" column="open_course_id" />
+        <result property="courseId" column="course_id" />
+        <result property="termId" column="term_id" />
+        <result property="selectTime" column="select_time" />
+        <result property="status" column="status" />
+        <result property="studentNo" column="student_no" />
+        <result property="studentName" column="student_name" />
+        <result property="termName" column="term_name" />
+        <result property="courseName" column="course_name" />
+        <result property="teacherName" column="teacher_name" />
+        <result property="classroom" column="classroom" />
+        <result property="timeSlot" column="time_slot" />
+        <result property="credit" column="credit" />
+        <result property="isSubmitted" column="is_submitted" />
+        <result property="createBy" column="create_by" />
+        <result property="createTime" column="create_time" />
+        <result property="updateBy" column="update_by" />
+        <result property="updateTime" column="update_time" />
+        <result property="remark" column="remark" />
+    </resultMap>
+
+    <sql id="selectEduSelectionVo">
+        select t.selection_id, t.student_id, t.open_course_id, t.course_id, t.term_id, t.select_time, t.status,
+               t.create_by, t.create_time, t.update_by, t.update_time, t.remark,
+               s.student_no, s.student_name, tm.term_name, c.course_name, c.credit, te.teacher_name, oc.classroom, oc.time_slot,
+               (select max(g2.is_submitted) from edu_grade g2 where g2.selection_id = t.selection_id) as is_submitted
+          from edu_selection t
+          left join edu_student s on s.student_id = t.student_id
+          left join edu_term tm on tm.term_id = t.term_id
+          left join edu_course c on c.course_id = t.course_id
+          left join edu_open_course oc on oc.open_course_id = t.open_course_id
+          left join edu_teacher te on te.teacher_id = oc.teacher_id
+    </sql>
+
+    <select id="selectEduSelectionById" parameterType="Long" resultMap="EduSelectionResult">
+        <include refid="selectEduSelectionVo"/>
+        where t.selection_id = #{selectionId}
+    </select>
+
+    <insert id="insertEduSelection" parameterType="com.ruoyi.system.domain.edu.EduSelection" useGeneratedKeys="true" keyProperty="selectionId">
+        insert into edu_selection (selection_id, student_id, open_course_id, course_id, term_id, select_time, status, create_by, create_time, remark)
+        values (#{selectionId}, #{studentId}, #{openCourseId}, #{courseId}, #{termId}, #{selectTime}, #{status}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updateEduSelection" parameterType="com.ruoyi.system.domain.edu.EduSelection">
+        update edu_selection
+        <set>
+            <if test="studentId != null">student_id = #{studentId},</if>
+            <if test="openCourseId != null">open_course_id = #{openCourseId},</if>
+            <if test="courseId != null">course_id = #{courseId},</if>
+            <if test="termId != null">term_id = #{termId},</if>
+            <if test="selectTime != null">select_time = #{selectTime},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate(),
+            <if test="remark != null">remark = #{remark}</if>
+        </set>
+        where selection_id = #{selectionId}
+    </update>
+
+    <delete id="deleteEduSelectionById" parameterType="Long">
+        delete from edu_selection where selection_id = #{selectionId}
+    </delete>
+
+    <delete id="deleteEduSelectionByIds" parameterType="Long">
+        delete from edu_selection where selection_id in
+        <foreach item="selectionId" collection="array" open="(" separator="," close=")">
+            #{selectionId}
+        </foreach>
+    </delete>
+
+    <select id="selectEduSelectionList" parameterType="com.ruoyi.system.domain.edu.EduSelection" resultMap="EduSelectionResult">
+        <include refid="selectEduSelectionVo"/>
+        <where>
+            <if test="studentId != null">and t.student_id = #{studentId}</if>
+            <if test="termId != null">and t.term_id = #{termId}</if>
+            <if test="courseId != null">and t.course_id = #{courseId}</if>
+            <if test="openCourseId != null">and t.open_course_id = #{openCourseId}</if>
+            <if test="status != null and status != ''">and t.status = #{status}</if>
+            <if test="params.teacherId != null">and oc.teacher_id = #{params.teacherId}</if>
+        </where>
+        order by t.selection_id desc
+    </select>
+
+    <select id="selectActiveSelectionByStudentCourseTerm" resultMap="EduSelectionResult">
+        <include refid="selectEduSelectionVo"/>
+        where t.student_id = #{studentId} and t.course_id = #{courseId} and t.term_id = #{termId} and t.status = '0'
+        limit 1
+    </select>
+
+    <select id="selectSelectionByStudentCourseTerm" resultMap="EduSelectionResult">
+        <include refid="selectEduSelectionVo"/>
+        where t.student_id = #{studentId} and t.course_id = #{courseId} and t.term_id = #{termId}
+        limit 1
+    </select>
+
+    <select id="selectSelectedTimeSlots" resultType="String">
+        select oc.time_slot
+          from edu_selection s
+          join edu_open_course oc on oc.open_course_id = s.open_course_id
+         where s.student_id = #{studentId} and s.term_id = #{termId} and s.status = '0'
+    </select>
+
+    <select id="selectSelectedCredits" resultType="java.math.BigDecimal">
+        select coalesce(sum(c.credit), 0)
+          from edu_selection s
+          join edu_course c on c.course_id = s.course_id
+         where s.student_id = #{studentId} and s.term_id = #{termId} and s.status = '0'
+    </select>
+
+    <update id="dropSelection" parameterType="com.ruoyi.system.domain.edu.EduSelection">
+        update edu_selection
+           set status = '1', update_by = #{updateBy}, update_time = sysdate()
+         where selection_id = #{selectionId}
+    </update>
+
+    <select id="countByStudentIds" resultType="int">
+        select count(*) from edu_selection
+        where student_id in
+        <foreach item="studentId" collection="array" open="(" separator="," close=")">
+            #{studentId}
+        </foreach>
+        and status = '0'
+    </select>
+
+</mapper>

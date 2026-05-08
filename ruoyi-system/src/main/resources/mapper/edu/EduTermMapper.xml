@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.edu.EduTermMapper">
+    <resultMap type="com.ruoyi.system.domain.edu.EduTerm" id="EduTermResult">
+        <id property="termId" column="term_id" />
+        <result property="termName" column="term_name" />
+        <result property="startDate" column="start_date" />
+        <result property="endDate" column="end_date" />
+        <result property="isCurrent" column="is_current" />
+        <result property="selectionOpen" column="selection_open" />
+        <result property="status" column="status" />
+        <result property="createBy" column="create_by" />
+        <result property="createTime" column="create_time" />
+        <result property="updateBy" column="update_by" />
+        <result property="updateTime" column="update_time" />
+        <result property="remark" column="remark" />
+    </resultMap>
+
+    <sql id="selectEduTermVo">
+        select term_id, term_name, start_date, end_date, is_current, selection_open, status, create_by, create_time, update_by, update_time, remark from edu_term t
+    </sql>
+
+    <select id="selectEduTermList" parameterType="com.ruoyi.system.domain.edu.EduTerm" resultMap="EduTermResult">
+        <include refid="selectEduTermVo"/>
+        <where>
+            <if test="termName != null and termName != ''"> and term_name like concat('%', #{termName}, '%')</if>
+            <if test="isCurrent != null and isCurrent != ''"> and is_current = #{isCurrent}</if>
+            <if test="selectionOpen != null and selectionOpen != ''"> and selection_open = #{selectionOpen}</if>
+            <if test="status != null and status != ''"> and status = #{status}</if>
+        </where>
+        order by term_id desc
+    </select>
+
+    <select id="selectEduTermById" parameterType="Long" resultMap="EduTermResult">
+        <include refid="selectEduTermVo"/>
+        where t.term_id = #{termId}
+    </select>
+
+    <insert id="insertEduTerm" parameterType="com.ruoyi.system.domain.edu.EduTerm" useGeneratedKeys="true" keyProperty="termId">
+        insert into edu_term (term_id, term_name, start_date, end_date, is_current, selection_open, status, create_by, create_time, remark)
+        values (#{termId}, #{termName}, #{startDate}, #{endDate}, #{isCurrent}, #{selectionOpen}, #{status}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updateEduTerm" parameterType="com.ruoyi.system.domain.edu.EduTerm">
+        update edu_term
+        <set>
+            <if test="termName != null">term_name = #{termName},</if>
+            <if test="startDate != null">start_date = #{startDate},</if>
+            <if test="endDate != null">end_date = #{endDate},</if>
+            <if test="isCurrent != null">is_current = #{isCurrent},</if>
+            <if test="selectionOpen != null">selection_open = #{selectionOpen},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate(),
+            <if test="remark != null">remark = #{remark}</if>
+        </set>
+        where term_id = #{termId}
+    </update>
+
+    <delete id="deleteEduTermById" parameterType="Long">
+        delete from edu_term where term_id = #{termId}
+    </delete>
+
+    <delete id="deleteEduTermByIds" parameterType="Long">
+        delete from edu_term where term_id in
+        <foreach item="termId" collection="array" open="(" separator="," close=")">
+            #{termId}
+        </foreach>
+    </delete>
+
+    <select id="selectCurrentTerm" resultMap="EduTermResult">
+        <include refid="selectEduTermVo"/>
+        where t.is_current = '1' and t.status = '0'
+        limit 1
+    </select>
+
+    <select id="countCurrentTerms" resultType="int">
+        select count(*) from edu_term
+        where is_current = '1' and status = '0'
+        <if test="excludeTermId != null">
+            and term_id != #{excludeTermId}
+        </if>
+    </select>
+
+</mapper>

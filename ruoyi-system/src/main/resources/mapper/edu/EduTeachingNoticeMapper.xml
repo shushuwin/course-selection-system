@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.edu.EduTeachingNoticeMapper">
+    <resultMap type="com.ruoyi.system.domain.edu.EduTeachingNotice" id="EduTeachingNoticeResult">
+        <id property="noticeId" column="notice_id" />
+        <result property="openCourseId" column="open_course_id" />
+        <result property="teacherId" column="teacher_id" />
+        <result property="title" column="title" />
+        <result property="content" column="content" />
+        <result property="status" column="status" />
+        <result property="courseName" column="course_name" />
+        <result property="teacherName" column="teacher_name" />
+        <result property="createBy" column="create_by" />
+        <result property="createTime" column="create_time" />
+        <result property="updateBy" column="update_by" />
+        <result property="updateTime" column="update_time" />
+        <result property="remark" column="remark" />
+    </resultMap>
+
+    <sql id="selectEduTeachingNoticeVo">
+        select t.notice_id, t.open_course_id, t.teacher_id, t.title, t.content, t.status,
+               t.create_by, t.create_time, t.update_by, t.update_time, t.remark,
+               c.course_name, te.teacher_name
+          from edu_teaching_notice t
+          left join edu_open_course oc on oc.open_course_id = t.open_course_id
+          left join edu_course c on c.course_id = oc.course_id
+          left join edu_teacher te on te.teacher_id = t.teacher_id
+    </sql>
+
+    <select id="selectEduTeachingNoticeList" parameterType="com.ruoyi.system.domain.edu.EduTeachingNotice" resultMap="EduTeachingNoticeResult">
+        <include refid="selectEduTeachingNoticeVo"/>
+        <where>
+            <if test="openCourseId != null"> and t.open_course_id = #{openCourseId}</if>
+            <if test="teacherId != null"> and t.teacher_id = #{teacherId}</if>
+            <if test="title != null and title != ''"> and t.title like concat('%', #{title}, '%')</if>
+            <if test="status != null and status != ''"> and t.status = #{status}</if>
+            <if test="params.currentTeacherId != null">
+                and t.status = '0'
+                and (
+                    t.teacher_id = #{params.currentTeacherId}
+                    or (
+                        t.teacher_id is null
+                        and (
+                            t.open_course_id is null
+                            or exists (
+                                select 1 from edu_open_course toc
+                                where toc.open_course_id = t.open_course_id
+                                  and toc.teacher_id = #{params.currentTeacherId}
+                            )
+                        )
+                    )
+                )
+            </if>
+            <if test="params.studentId != null">
+                and (t.open_course_id is null or exists (
+                    select 1 from edu_selection s
+                    where s.student_id = #{params.studentId}
+                      and s.open_course_id = t.open_course_id
+                      and s.status = '0'
+                ))
+                and t.status = '0'
+            </if>
+        </where>
+        order by t.notice_id desc
+    </select>
+
+    <select id="selectEduTeachingNoticeById" parameterType="Long" resultMap="EduTeachingNoticeResult">
+        <include refid="selectEduTeachingNoticeVo"/>
+        where t.notice_id = #{noticeId}
+    </select>
+
+    <insert id="insertEduTeachingNotice" parameterType="com.ruoyi.system.domain.edu.EduTeachingNotice" useGeneratedKeys="true" keyProperty="noticeId">
+        insert into edu_teaching_notice (notice_id, open_course_id, teacher_id, title, content, status, create_by, create_time, remark)
+        values (#{noticeId}, #{openCourseId}, #{teacherId}, #{title}, #{content}, #{status}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updateEduTeachingNotice" parameterType="com.ruoyi.system.domain.edu.EduTeachingNotice">
+        update edu_teaching_notice
+        <set>
+            <if test="openCourseId != null">open_course_id = #{openCourseId},</if>
+            <if test="teacherId != null">teacher_id = #{teacherId},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate(),
+            <if test="remark != null">remark = #{remark}</if>
+        </set>
+        where notice_id = #{noticeId}
+    </update>
+
+    <delete id="deleteEduTeachingNoticeById" parameterType="Long">
+        delete from edu_teaching_notice where notice_id = #{noticeId}
+    </delete>
+
+    <delete id="deleteEduTeachingNoticeByIds" parameterType="Long">
+        delete from edu_teaching_notice where notice_id in
+        <foreach item="noticeId" collection="array" open="(" separator="," close=")">
+            #{noticeId}
+        </foreach>
+    </delete>
+
+</mapper>

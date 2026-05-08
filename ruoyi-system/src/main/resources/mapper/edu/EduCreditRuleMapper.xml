@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.edu.EduCreditRuleMapper">
+    <resultMap type="com.ruoyi.system.domain.edu.EduCreditRule" id="EduCreditRuleResult">
+        <id property="ruleId" column="rule_id" />
+        <result property="deptId" column="dept_id" />
+        <result property="major" column="major" />
+        <result property="courseType" column="course_type" />
+        <result property="requiredCredit" column="required_credit" />
+        <result property="createBy" column="create_by" />
+        <result property="createTime" column="create_time" />
+        <result property="updateBy" column="update_by" />
+        <result property="updateTime" column="update_time" />
+        <result property="remark" column="remark" />
+    </resultMap>
+
+    <sql id="selectEduCreditRuleVo">
+        select rule_id, dept_id, major, course_type, required_credit, create_by, create_time, update_by, update_time, remark from edu_credit_rule t
+    </sql>
+
+    <select id="selectEduCreditRuleList" parameterType="com.ruoyi.system.domain.edu.EduCreditRule" resultMap="EduCreditRuleResult">
+        <include refid="selectEduCreditRuleVo"/>
+        <where>
+            <if test="deptId != null"> and dept_id = #{deptId}</if>
+            <if test="major != null and major != ''"> and major like concat('%', #{major}, '%')</if>
+            <if test="courseType != null and courseType != ''"> and course_type = #{courseType}</if>
+        </where>
+        order by rule_id desc
+    </select>
+
+    <select id="selectEduCreditRuleById" parameterType="Long" resultMap="EduCreditRuleResult">
+        <include refid="selectEduCreditRuleVo"/>
+        where t.rule_id = #{ruleId}
+    </select>
+
+    <insert id="insertEduCreditRule" parameterType="com.ruoyi.system.domain.edu.EduCreditRule" useGeneratedKeys="true" keyProperty="ruleId">
+        insert into edu_credit_rule (rule_id, dept_id, major, course_type, required_credit, create_by, create_time, remark)
+        values (#{ruleId}, #{deptId}, #{major}, #{courseType}, #{requiredCredit}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updateEduCreditRule" parameterType="com.ruoyi.system.domain.edu.EduCreditRule">
+        update edu_credit_rule
+        <set>
+            <if test="deptId != null">dept_id = #{deptId},</if>
+            <if test="major != null">major = #{major},</if>
+            <if test="courseType != null">course_type = #{courseType},</if>
+            <if test="requiredCredit != null">required_credit = #{requiredCredit},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate(),
+            <if test="remark != null">remark = #{remark}</if>
+        </set>
+        where rule_id = #{ruleId}
+    </update>
+
+    <delete id="deleteEduCreditRuleById" parameterType="Long">
+        delete from edu_credit_rule where rule_id = #{ruleId}
+    </delete>
+
+    <delete id="deleteEduCreditRuleByIds" parameterType="Long">
+        delete from edu_credit_rule where rule_id in
+        <foreach item="ruleId" collection="array" open="(" separator="," close=")">
+            #{ruleId}
+        </foreach>
+    </delete>
+
+</mapper>
