@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.constant.EduConstants;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
@@ -75,15 +76,24 @@ public class EduOpenCourseServiceImpl implements IEduOpenCourseService
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public int deleteEduOpenCourseByIds(Long[] openCourseIds)
     {
+        int referenceCount = openCourseMapper.countReferencedByOpenCourseIds(openCourseIds);
+        if (referenceCount > 0)
+        {
+            log.warn("尝试删除有关联业务数据的开课记录，开课ID：{}", (Object) openCourseIds);
+            throw new ServiceException("开课记录已有选课、成绩、通知或调课申诉数据，不能删除");
+        }
+        log.info("批量删除开课记录，数量：{}", openCourseIds.length);
         return openCourseMapper.deleteEduOpenCourseByIds(openCourseIds);
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public int deleteEduOpenCourseById(Long openCourseId)
     {
-        return openCourseMapper.deleteEduOpenCourseById(openCourseId);
+        return deleteEduOpenCourseByIds(new Long[]{openCourseId});
     }
 
     private void normalizeOpenCourse(EduOpenCourse openCourse)

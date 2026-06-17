@@ -96,6 +96,10 @@ public class SysUser extends BaseEntity
     /** 角色ID */
     private Long roleId;
 
+    /** 教务身份标识（admin 管理员 teacher 教师 student 学生 system 系统用户） */
+    @Excel(name = "身份标识", readConverterExp = "admin=管理员,teacher=教师,student=学生,system=系统用户", type = Type.EXPORT)
+    private String eduIdentity;
+
     public SysUser()
     {
 
@@ -310,6 +314,16 @@ public class SysUser extends BaseEntity
         this.roleId = roleId;
     }
 
+    public String getEduIdentity()
+    {
+        return eduIdentity;
+    }
+
+    public void setEduIdentity(String eduIdentity)
+    {
+        this.eduIdentity = eduIdentity;
+    }
+
     @Override
     public String toString() {
         return new ToStringBuilder(this,ToStringStyle.MULTI_LINE_STYLE)
@@ -332,6 +346,7 @@ public class SysUser extends BaseEntity
             .append("updateBy", getUpdateBy())
             .append("updateTime", getUpdateTime())
             .append("remark", getRemark())
+            .append("eduIdentity", getEduIdentity())
             .append("dept", getDept())
             .toString();
     }

@@ -32,6 +32,10 @@ public class EduScheduleAppealServiceImpl implements IEduScheduleAppealService
     @Override
     public List<EduScheduleAppeal> selectEduScheduleAppealList(EduScheduleAppeal appeal)
     {
+        if (!SecurityUtils.isAdmin() && SecurityUtils.hasRole("teacher"))
+        {
+            appeal.setTeacherId(currentTeacher().getTeacherId());
+        }
         return appealMapper.selectEduScheduleAppealList(appeal);
     }
 

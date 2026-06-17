@@ -121,7 +121,7 @@ public class EduSelectionServiceImpl implements IEduSelectionService
         try
         {
             EduTerm term = currentOpenTerm();
-            EduOpenCourse openCourse = openCourseMapper.selectEduOpenCourseById(openCourseId);
+            EduOpenCourse openCourse = openCourseMapper.selectEduOpenCourseByIdForUpdate(openCourseId);
             if (openCourse == null || !EduConstants.STATUS_NORMAL.equals(openCourse.getStatus()))
             {
                 throw new ServiceException("开课计划不存在或未开放");
@@ -144,21 +144,8 @@ public class EduSelectionServiceImpl implements IEduSelectionService
                 throw new ServiceException("同一学期不能重复选择同一门课程");
             }
 
-            // 检查是否存在已退课记录，如果存在则复用
             EduSelection existingSelection = selectionMapper.selectSelectionByStudentCourseTerm(
                 student.getStudentId(), openCourse.getCourseId(), term.getTermId());
-
-            if (existingSelection != null && EduConstants.SELECTION_STATUS_DROPPED.equals(existingSelection.getStatus()))
-            {
-                // 复用已退课记录
-                existingSelection.setOpenCourseId(openCourse.getOpenCourseId());
-                existingSelection.setSelectTime(new Date());
-                existingSelection.setStatus(EduConstants.SELECTION_STATUS_ACTIVE);
-                existingSelection.setUpdateBy(SecurityUtils.getUsername());
-                int result = selectionMapper.updateEduSelection(existingSelection);
-                log.info("学生 {} 重新选课成功（复用记录），选课记录ID：{}", student.getStudentName(), existingSelection.getSelectionId());
-                return result;
-            }
 
             List<String> selectedTimeSlots = selectionMapper.selectSelectedTimeSlots(student.getStudentId(), term.getTermId());
             if (selectedTimeSlots.contains(openCourse.getTimeSlot()))
@@ -176,6 +163,16 @@ public class EduSelectionServiceImpl implements IEduSelectionService
             if (selectedCredits.add(courseCredit).compareTo(maxCredit) > 0)
             {
                 throw new ServiceException("超过本学期最大学分上限");
+            }
+            if (existingSelection != null && EduConstants.SELECTION_STATUS_DROPPED.equals(existingSelection.getStatus()))
+            {
+                existingSelection.setOpenCourseId(openCourse.getOpenCourseId());
+                existingSelection.setSelectTime(new Date());
+                existingSelection.setStatus(EduConstants.SELECTION_STATUS_ACTIVE);
+                existingSelection.setUpdateBy(SecurityUtils.getUsername());
+                int result = selectionMapper.updateEduSelection(existingSelection);
+                log.info("学生 {} 重新选课成功（复用记录），选课记录ID：{}", student.getStudentName(), existingSelection.getSelectionId());
+                return result;
             }
             EduSelection selection = new EduSelection();
             selection.setStudentId(student.getStudentId());

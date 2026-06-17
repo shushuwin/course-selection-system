@@ -50,6 +50,16 @@
       <el-row :gutter="20" class="mb8">
         <el-col :span="12">
           <div class="info-item">
+            <label class="info-label">身份标识：</label>
+            <span class="info-value plaintext">
+              <el-tag size="small" :type="identityTagType(info.eduIdentity)" effect="plain">{{ identityLabel(info.eduIdentity) }}</el-tag>
+            </span>
+          </div>
+        </el-col>
+      </el-row>
+      <el-row :gutter="20" class="mb8">
+        <el-col :span="12">
+          <div class="info-item">
             <label class="info-label">岗位：</label>
             <span class="info-value plaintext">{{ postNames || '无岗位' }}</span>
           </div>
@@ -156,6 +166,24 @@ export default {
     }
   },
   methods: {
+    identityLabel(identity) {
+      const labelMap = {
+        admin: '管理员',
+        teacher: '教师',
+        student: '学生',
+        system: '系统用户'
+      }
+      return labelMap[identity] || '未标识'
+    },
+    identityTagType(identity) {
+      const typeMap = {
+        admin: 'danger',
+        teacher: '',
+        student: 'success',
+        system: 'info'
+      }
+      return typeMap[identity] || 'info'
+    },
     open(userId) {
       this.visible = true
       this.loading = true

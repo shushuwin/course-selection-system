@@ -12,6 +12,8 @@ public interface EduOpenCourseMapper
 
     public EduOpenCourse selectEduOpenCourseById(Long openCourseId);
 
+    public EduOpenCourse selectEduOpenCourseByIdForUpdate(Long openCourseId);
+
     public int insertEduOpenCourse(EduOpenCourse openCourse);
 
     public int updateEduOpenCourse(EduOpenCourse openCourse);
@@ -19,6 +21,8 @@ public interface EduOpenCourseMapper
     public int deleteEduOpenCourseById(Long openCourseId);
 
     public int deleteEduOpenCourseByIds(Long[] openCourseIds);
+
+    public int countReferencedByOpenCourseIds(Long[] openCourseIds);
 
     public List<EduOpenCourse> selectAvailableOpenCourseList(EduOpenCourse openCourse);
 

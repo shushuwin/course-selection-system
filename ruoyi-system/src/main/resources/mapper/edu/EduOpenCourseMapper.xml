@@ -53,6 +53,12 @@
         where t.open_course_id = #{openCourseId}
     </select>
 
+    <select id="selectEduOpenCourseByIdForUpdate" parameterType="Long" resultMap="EduOpenCourseResult">
+        <include refid="selectEduOpenCourseVo"/>
+        where t.open_course_id = #{openCourseId}
+        for update
+    </select>
+
     <insert id="insertEduOpenCourse" parameterType="com.ruoyi.system.domain.edu.EduOpenCourse" useGeneratedKeys="true" keyProperty="openCourseId">
         insert into edu_open_course (open_course_id, term_id, course_id, teacher_id, classroom, time_slot, capacity, selected_count, status, create_by, create_time, remark)
         values (#{openCourseId}, #{termId}, #{courseId}, #{teacherId}, #{classroom}, #{timeSlot}, #{capacity}, #{selectedCount}, #{status}, #{createBy}, sysdate(), #{remark})
@@ -86,6 +92,40 @@
             #{openCourseId}
         </foreach>
     </delete>
+
+    <select id="countReferencedByOpenCourseIds" parameterType="Long" resultType="int">
+        select count(1)
+        from (
+            select 1
+              from edu_selection
+             where open_course_id in
+            <foreach item="openCourseId" collection="array" open="(" separator="," close=")">
+                 #{openCourseId}
+             </foreach>
+            union all
+            select 1
+              from edu_grade g
+              join edu_selection s on s.selection_id = g.selection_id
+             where s.open_course_id in
+             <foreach item="openCourseId" collection="array" open="(" separator="," close=")">
+                 #{openCourseId}
+             </foreach>
+            union all
+            select 1
+              from edu_teaching_notice
+             where open_course_id in
+             <foreach item="openCourseId" collection="array" open="(" separator="," close=")">
+                 #{openCourseId}
+             </foreach>
+            union all
+            select 1
+              from edu_schedule_appeal
+             where open_course_id in
+             <foreach item="openCourseId" collection="array" open="(" separator="," close=")">
+                 #{openCourseId}
+             </foreach>
+        ) refs
+    </select>
 
     <select id="selectAvailableOpenCourseList" parameterType="com.ruoyi.system.domain.edu.EduOpenCourse" resultMap="EduOpenCourseResult">
         <include refid="selectEduOpenCourseVo"/>

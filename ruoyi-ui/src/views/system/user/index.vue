@@ -15,6 +15,14 @@
               <el-option v-for="dict in dict.type.sys_normal_disable" :key="dict.value" :label="dict.label" :value="dict.value" />
             </el-select>
           </el-form-item>
+          <el-form-item label="身份" prop="eduIdentity">
+            <el-select v-model="queryParams.eduIdentity" placeholder="身份标识" clearable style="width: 240px">
+              <el-option label="管理员" value="admin" />
+              <el-option label="教师" value="teacher" />
+              <el-option label="学生" value="student" />
+              <el-option label="系统用户" value="system" />
+            </el-select>
+          </el-form-item>
           <el-form-item label="创建时间">
             <el-date-picker v-model="dateRange" style="width: 240px" value-format="yyyy-MM-dd" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期"></el-date-picker>
           </el-form-item>
@@ -53,6 +61,11 @@
           </el-table-column>
           <el-table-column label="用户昵称" align="center" key="nickName" prop="nickName" v-if="columns.nickName.visible" :show-overflow-tooltip="true" />
           <el-table-column label="部门" align="center" key="deptName" prop="dept.deptName" v-if="columns.deptName.visible" :show-overflow-tooltip="true" />
+          <el-table-column label="身份标识" align="center" key="eduIdentity" v-if="columns.eduIdentity.visible" width="100">
+            <template slot-scope="scope">
+              <el-tag :type="identityTagType(scope.row.eduIdentity)" size="mini" effect="plain">{{ identityLabel(scope.row.eduIdentity) }}</el-tag>
+            </template>
+          </el-table-column>
           <el-table-column label="手机号码" align="center" key="phonenumber" prop="phonenumber" v-if="columns.phonenumber.visible" width="120" />
           <el-table-column label="状态" align="center" key="status" v-if="columns.status.visible">
             <template slot-scope="scope">
@@ -229,6 +242,7 @@ export default {
         userName: undefined,
         phonenumber: undefined,
         status: undefined,
+        eduIdentity: undefined,
         deptId: undefined
       },
       // 列信息
@@ -237,6 +251,7 @@ export default {
         userName: { label: '用户名称', visible: true },
         nickName: { label: '用户昵称', visible: true },
         deptName: { label: '部门', visible: true },
+        eduIdentity: { label: '身份标识', visible: true },
         phonenumber: { label: '手机号码', visible: true },
         status: { label: '状态', visible: true },
         createTime: { label: '创建时间', visible: true }
@@ -302,6 +317,24 @@ export default {
         }
         return true
       })
+    },
+    identityLabel(identity) {
+      const labelMap = {
+        admin: '管理员',
+        teacher: '教师',
+        student: '学生',
+        system: '系统用户'
+      }
+      return labelMap[identity] || '未标识'
+    },
+    identityTagType(identity) {
+      const typeMap = {
+        admin: 'danger',
+        teacher: '',
+        student: 'success',
+        system: 'info'
+      }
+      return typeMap[identity] || 'info'
     },
     // 节点单击事件
     handleNodeClick(data) {
