@@ -27,5 +27,9 @@ public interface IEduGradeService
 
     public List<Map<String, Object>> studentTranscript(Long studentId, Long termId);
 
+    public Map<String, Object> studentCreditSummary(Long studentId, Long termId);
+
     public List<Map<String, Object>> courseGradeDistribution(Long openCourseId);
+
+    public Map<String, Object> statisticsSummary();
 }

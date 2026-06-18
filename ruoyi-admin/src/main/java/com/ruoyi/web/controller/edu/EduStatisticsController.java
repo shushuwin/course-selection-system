@@ -23,4 +23,11 @@ public class EduStatisticsController extends BaseController
     {
         return success(gradeService.courseGradeDistribution(openCourseId));
     }
+
+    @PreAuthorize("@ss.hasPermi('edu:statistics:view')")
+    @GetMapping("/summary")
+    public AjaxResult summary()
+    {
+        return success(gradeService.statisticsSummary());
+    }
 }

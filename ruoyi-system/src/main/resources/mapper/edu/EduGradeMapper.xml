@@ -116,4 +116,270 @@
         {CALL proc_course_grade_distribution(#{pOpenCourseId})}
     </select>
 
+    <select id="selectStudentInfo" resultType="map">
+        select st.student_id as studentId,
+               st.student_no as studentNo,
+               st.student_name as studentName,
+               st.major as major,
+               st.grade_year as gradeYear,
+               st.max_credit as maxCredit,
+               st.status as status,
+               d.dept_name as deptName
+          from edu_student st
+          left join sys_dept d on d.dept_id = st.dept_id
+         where st.student_id = #{studentId}
+    </select>
+
+    <select id="selectStudentTranscriptDetail" resultType="map">
+        select s.selection_id as selectionId,
+               g.grade_id as gradeId,
+               tm.term_id as termId,
+               tm.term_name as termName,
+               c.course_code as courseCode,
+               c.course_name as courseName,
+               c.course_type as courseType,
+               c.credit as credit,
+               te.teacher_name as teacherName,
+               g.score_type as scoreType,
+               case
+                   when g.grade_level in ('优','良','中','及格','不及格','P','L') then g.grade_level
+                   when g.effective_score is not null then cast(g.effective_score as char)
+                   else g.grade_level
+               end as resultValue,
+               g.effective_score as effectiveScore,
+               g.grade_level as gradeLevel,
+               g.grade_point as gradePoint,
+               g.grade_mark as gradeMark,
+               case
+                   when g.is_submitted = '1'
+                        and (g.effective_score &gt;= 60
+                             or g.grade_level in ('优','良','中','及格','A','A-','B+','B','B-','C+','C','C-','D','D-','P'))
+                   then '1' else '0'
+               end as isPassed
+          from edu_selection s
+          join edu_course c on c.course_id = s.course_id
+          join edu_term tm on tm.term_id = s.term_id
+          left join edu_open_course oc on oc.open_course_id = s.open_course_id
+          left join edu_teacher te on te.teacher_id = oc.teacher_id
+          join edu_grade g on g.selection_id = s.selection_id and g.is_submitted = '1'
+         where s.student_id = #{studentId}
+           and s.status = '0'
+           <if test="termId != null">and s.term_id = #{termId}</if>
+         order by tm.start_date desc, c.course_code asc
+    </select>
+
+    <select id="selectCreditCompletion" resultType="map">
+        select r.rule_id as ruleId,
+               coalesce(r.course_type, '未分类') as courseType,
+               r.required_credit as requiredCredit,
+               coalesce(sc.earnedCredit, 0) as earnedCredit,
+               coalesce(sc.passedCourses, 0) as passedCourses,
+               coalesce(sc.submittedCourses, 0) as submittedCourses,
+               greatest(r.required_credit - coalesce(sc.earnedCredit, 0), 0) as gapCredit,
+               case
+                   when r.required_credit is null or r.required_credit = 0 then 0
+                   else least(round(coalesce(sc.earnedCredit, 0) / r.required_credit * 100, 2), 100)
+               end as progress
+          from edu_credit_rule r
+          join edu_student st on st.student_id = #{studentId}
+          left join (
+              select c.course_type as courseType,
+                     coalesce(sum(case
+                         when g.is_submitted = '1'
+                              and (g.effective_score &gt;= 60
+                                   or g.grade_level in ('优','良','中','及格','A','A-','B+','B','B-','C+','C','C-','D','D-','P'))
+                         then c.credit else 0 end), 0) as earnedCredit,
+                     count(case
+                         when g.is_submitted = '1'
+                              and (g.effective_score &gt;= 60
+                                   or g.grade_level in ('优','良','中','及格','A','A-','B+','B','B-','C+','C','C-','D','D-','P'))
+                         then 1 end) as passedCourses,
+                     count(case when g.is_submitted = '1' then 1 end) as submittedCourses
+                from edu_selection s
+                join edu_course c on c.course_id = s.course_id
+                left join edu_grade g on g.selection_id = s.selection_id
+               where s.student_id = #{studentId}
+                 and s.status = '0'
+                 <if test="termId != null">and s.term_id = #{termId}</if>
+               group by c.course_type
+          ) sc on sc.courseType = r.course_type
+         where (r.dept_id = st.dept_id or r.dept_id is null)
+           and (r.major = st.major or r.major is null or r.major = '')
+         order by r.rule_id asc
+    </select>
+
+    <select id="selectStudentTermStats" resultType="map">
+        select tm.term_id as termId,
+               tm.term_name as termName,
+               count(distinct s.selection_id) as selectedCourseCount,
+               count(distinct case when g.is_submitted = '1' then g.grade_id end) as submittedGradeCount,
+               coalesce(sum(case
+                   when g.is_submitted = '1'
+                        and (g.effective_score &gt;= 60
+                             or g.grade_level in ('优','良','中','及格','A','A-','B+','B','B-','C+','C','C-','D','D-','P'))
+                   then c.credit else 0 end), 0) as earnedCredit,
+               round(coalesce(avg(case when g.is_submitted = '1' then g.effective_score end), 0), 2) as avgScore,
+               round(coalesce(avg(case when g.is_submitted = '1' and g.grade_point is not null then g.grade_point end), 0), 2) as avgGradePoint
+          from edu_selection s
+          join edu_term tm on tm.term_id = s.term_id
+          join edu_course c on c.course_id = s.course_id
+          left join edu_grade g on g.selection_id = s.selection_id
+         where s.student_id = #{studentId}
+           and s.status = '0'
+         group by tm.term_id, tm.term_name, tm.start_date
+         order by tm.start_date asc
+    </select>
+
+    <select id="selectStudentStats" resultType="map">
+        select count(distinct s.selection_id) as selectedCourseCount,
+               count(distinct case when g.is_submitted = '1' then g.grade_id end) as submittedGradeCount,
+               coalesce(sum(case
+                   when g.is_submitted = '1'
+                        and (g.effective_score &gt;= 60
+                             or g.grade_level in ('优','良','中','及格','A','A-','B+','B','B-','C+','C','C-','D','D-','P'))
+                   then c.credit else 0 end), 0) as earnedCredit,
+               round(coalesce(avg(case when g.is_submitted = '1' then g.effective_score end), 0), 2) as avgScore,
+               round(coalesce(avg(case when g.is_submitted = '1' and g.grade_point is not null then g.grade_point end), 0), 2) as avgGradePoint
+          from edu_student st
+          left join edu_selection s on s.student_id = st.student_id and s.status = '0'
+          left join edu_course c on c.course_id = s.course_id
+          left join edu_grade g on g.selection_id = s.selection_id
+         where st.student_id = #{studentId}
+    </select>
+
+    <select id="selectAdminStats" resultType="map">
+        select (select count(*) from edu_student where status = '0') as studentCount,
+               (select count(*) from edu_teacher where status = '0') as teacherCount,
+               (select count(*) from edu_course where status = '0') as courseCount,
+               (select count(*) from edu_open_course where status = '0') as openCourseCount,
+               (select count(*) from edu_selection where status = '0') as selectionCount,
+               (select count(*) from edu_grade where is_submitted = '1') as submittedGradeCount,
+               (select round(coalesce(avg(effective_score), 0), 2) from edu_grade where is_submitted = '1') as avgScore,
+               (select round(coalesce(avg(grade_point), 0), 2) from edu_grade where is_submitted = '1' and grade_point is not null) as avgGradePoint,
+               (select coalesce(sum(c.credit), 0)
+                  from edu_grade g
+                  join edu_selection s on s.selection_id = g.selection_id
+                  join edu_course c on c.course_id = s.course_id
+                 where s.status = '0'
+                   and g.is_submitted = '1'
+                   and (g.effective_score &gt;= 60
+                        or g.grade_level in ('优','良','中','及格','A','A-','B+','B','B-','C+','C','C-','D','D-','P'))) as earnedCredit
+    </select>
+
+    <select id="selectAdminTermStats" resultType="map">
+        select tm.term_id as termId,
+               tm.term_name as termName,
+               count(distinct oc.open_course_id) as openCourseCount,
+               count(distinct s.selection_id) as selectionCount,
+               count(distinct case when g.is_submitted = '1' then g.grade_id end) as submittedGradeCount,
+               round(coalesce(avg(case when g.is_submitted = '1' then g.effective_score end), 0), 2) as avgScore
+          from edu_term tm
+          left join edu_open_course oc on oc.term_id = tm.term_id and oc.status = '0'
+          left join edu_selection s on s.open_course_id = oc.open_course_id and s.status = '0'
+          left join edu_grade g on g.selection_id = s.selection_id
+         group by tm.term_id, tm.term_name, tm.start_date
+         order by tm.start_date desc
+         limit 8
+    </select>
+
+    <select id="selectAdminCourseTypeStats" resultType="map">
+        select courseBase.courseType as courseType,
+               courseBase.courseCount as courseCount,
+               courseBase.courseCredit as courseCredit,
+               coalesce(selectionStats.selectionCount, 0) as selectionCount,
+               coalesce(selectionStats.submittedGradeCount, 0) as submittedGradeCount,
+               coalesce(selectionStats.avgScore, 0) as avgScore
+          from (
+              select coalesce(course_type, '未分类') as courseType,
+                     count(*) as courseCount,
+                     coalesce(sum(credit), 0) as courseCredit
+                from edu_course
+               where status = '0'
+               group by coalesce(course_type, '未分类')
+          ) courseBase
+          left join (
+              select coalesce(c.course_type, '未分类') as courseType,
+                     count(distinct s.selection_id) as selectionCount,
+                     count(distinct case when g.is_submitted = '1' then g.grade_id end) as submittedGradeCount,
+                     round(coalesce(avg(case when g.is_submitted = '1' then g.effective_score end), 0), 2) as avgScore
+                from edu_course c
+                left join edu_selection s on s.course_id = c.course_id and s.status = '0'
+                left join edu_grade g on g.selection_id = s.selection_id
+               where c.status = '0'
+               group by coalesce(c.course_type, '未分类')
+          ) selectionStats on selectionStats.courseType = courseBase.courseType
+         order by courseBase.courseCount desc
+    </select>
+
+    <select id="selectTopOpenCourses" resultType="map">
+        select oc.open_course_id as openCourseId,
+               tm.term_name as termName,
+               c.course_name as courseName,
+               te.teacher_name as teacherName,
+               oc.selected_count as selectedCount,
+               oc.capacity as capacity,
+               round(case when oc.capacity = 0 then 0 else oc.selected_count / oc.capacity * 100 end, 2) as capacityRate
+          from edu_open_course oc
+          join edu_term tm on tm.term_id = oc.term_id
+          join edu_course c on c.course_id = oc.course_id
+          join edu_teacher te on te.teacher_id = oc.teacher_id
+         where oc.status = '0'
+         order by oc.selected_count desc, oc.open_course_id desc
+         limit 10
+    </select>
+
+    <select id="selectAppealStatusStats" resultType="map">
+        select audit_status as auditStatus,
+               count(*) as total
+          from edu_schedule_appeal
+         group by audit_status
+         order by total desc
+    </select>
+
+    <select id="selectTeacherStats" resultType="map">
+        select count(distinct oc.open_course_id) as openCourseCount,
+               count(distinct s.selection_id) as selectionCount,
+               count(distinct case when g.is_submitted = '1' then g.grade_id end) as submittedGradeCount,
+               count(distinct case when s.selection_id is not null and (g.grade_id is null or g.is_submitted &lt;&gt; '1') then s.selection_id end) as pendingGradeCount,
+               round(coalesce(avg(case when g.is_submitted = '1' then g.effective_score end), 0), 2) as avgScore,
+               round(coalesce(avg(case when g.is_submitted = '1' and g.grade_point is not null then g.grade_point end), 0), 2) as avgGradePoint
+          from edu_open_course oc
+          left join edu_selection s on s.open_course_id = oc.open_course_id and s.status = '0'
+          left join edu_grade g on g.selection_id = s.selection_id
+         where oc.teacher_id = #{teacherId}
+           and oc.status = '0'
+    </select>
+
+    <select id="selectTeacherCourseStats" resultType="map">
+        select oc.open_course_id as openCourseId,
+               tm.term_name as termName,
+               c.course_code as courseCode,
+               c.course_name as courseName,
+               c.credit as credit,
+               oc.capacity as capacity,
+               oc.selected_count as selectedCount,
+               count(distinct s.selection_id) as activeSelectionCount,
+               count(distinct case when g.is_submitted = '1' then g.grade_id end) as submittedGradeCount,
+               count(distinct case when s.selection_id is not null and (g.grade_id is null or g.is_submitted &lt;&gt; '1') then s.selection_id end) as pendingGradeCount,
+               round(coalesce(avg(case when g.is_submitted = '1' then g.effective_score end), 0), 2) as avgScore
+          from edu_open_course oc
+          join edu_term tm on tm.term_id = oc.term_id
+          join edu_course c on c.course_id = oc.course_id
+          left join edu_selection s on s.open_course_id = oc.open_course_id and s.status = '0'
+          left join edu_grade g on g.selection_id = s.selection_id
+         where oc.teacher_id = #{teacherId}
+           and oc.status = '0'
+         group by oc.open_course_id, tm.term_name, tm.start_date, c.course_code, c.course_name, c.credit, oc.capacity, oc.selected_count
+         order by tm.start_date desc, oc.open_course_id desc
+    </select>
+
+    <select id="selectTeacherAppealStats" resultType="map">
+        select audit_status as auditStatus,
+               count(*) as total
+          from edu_schedule_appeal
+         where teacher_id = #{teacherId}
+         group by audit_status
+         order by total desc
+    </select>
+
 </mapper>

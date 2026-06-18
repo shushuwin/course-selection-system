@@ -67,4 +67,11 @@ public class EduGradeController extends BaseController
         List<Map<String, Object>> data = gradeService.studentTranscript(studentId, termId);
         return success(data);
     }
+
+    @PreAuthorize("@ss.hasPermi('edu:credit:query')")
+    @GetMapping("/creditSummary")
+    public AjaxResult creditSummary(Long studentId, Long termId)
+    {
+        return success(gradeService.studentCreditSummary(studentId, termId));
+    }
 }

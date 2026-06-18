@@ -68,9 +68,12 @@
           </el-select>
         </el-form-item>
         <el-form-item label="课程" prop="courseId">
-          <el-select v-model="form.courseId" placeholder="请选择课程" filterable clearable style="width: 100%">
-            <el-option v-for="item in courseOptions" :key="item.courseId" :label="item.courseCode + ' - ' + item.courseName" :value="item.courseId" />
-          </el-select>
+          <div class="course-select-row">
+            <el-select v-model="form.courseId" placeholder="请选择课程" filterable clearable class="course-select">
+              <el-option v-for="item in courseOptions" :key="item.courseId" :label="item.courseCode + ' - ' + item.courseName" :value="item.courseId" />
+            </el-select>
+            <el-button type="primary" plain icon="el-icon-plus" @click="handleCreateCourse" v-hasPermi="['edu:course:add']">新增课程</el-button>
+          </div>
         </el-form-item>
         <el-form-item label="任课教师" prop="teacherId">
           <el-select v-model="form.teacherId" placeholder="请选择教师，不要手工输入工号" filterable clearable style="width: 100%">
@@ -101,13 +104,60 @@
         <el-button @click="cancel">取 消</el-button>
       </div>
     </el-dialog>
+
+    <el-dialog title="新增课程" :visible.sync="courseOpen" width="560px" append-to-body>
+      <el-form ref="courseForm" :model="courseForm" :rules="courseRules" label-width="100px">
+        <el-form-item label="课程号" prop="courseCode">
+          <el-input v-model="courseForm.courseCode" placeholder="请输入课程号" maxlength="32" />
+        </el-form-item>
+        <el-form-item label="课程名称" prop="courseName">
+          <el-input v-model="courseForm.courseName" placeholder="请输入课程名称" maxlength="100" />
+        </el-form-item>
+        <el-form-item label="学分" prop="credit">
+          <el-input v-model="courseForm.credit" placeholder="请输入学分，例如：3 或 2.5" />
+        </el-form-item>
+        <el-form-item label="学时" prop="creditHours">
+          <el-input v-model="courseForm.creditHours" placeholder="请输入学时，例如：48" />
+        </el-form-item>
+        <el-form-item label="课程类型" prop="courseType">
+          <el-select v-model="courseForm.courseType" placeholder="请选择课程类型" style="width: 100%">
+            <el-option label="必修课" value="必修课" />
+            <el-option label="选修课" value="选修课" />
+            <el-option label="公共课" value="公共课" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="计分制" prop="scoreType">
+          <el-select v-model="courseForm.scoreType" placeholder="请选择计分制" style="width: 100%">
+            <el-option label="百分制" value="百分制" />
+            <el-option label="等级制" value="等级制" />
+            <el-option label="二级制" value="二级制" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="院系" prop="deptId">
+          <el-input v-model="courseForm.deptId" placeholder="请输入院系ID，可留空" />
+        </el-form-item>
+        <el-form-item label="状态" prop="status">
+          <el-radio-group v-model="courseForm.status">
+            <el-radio label="0">正常</el-radio>
+            <el-radio label="1">停用</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="备注" prop="remark">
+          <el-input v-model="courseForm.remark" type="textarea" placeholder="请输入备注" />
+        </el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button type="primary" @click="submitCourseForm">确 定</el-button>
+        <el-button @click="cancelCourse">取 消</el-button>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <script>
 import { listOpenCourse, getOpenCourse, delOpenCourse, addOpenCourse, updateOpenCourse } from '@/api/edu/openCourse'
 import { listTerm } from '@/api/edu/term'
-import { listCourse } from '@/api/edu/course'
+import { listCourse, addCourse } from '@/api/edu/course'
 import { listTeacher } from '@/api/edu/teacher'
 
 export default {
@@ -123,8 +173,10 @@ export default {
       rows: [],
       title: '',
       open: false,
+      courseOpen: false,
       queryParams: { pageNum: 1, pageSize: 10 },
       form: {},
+      courseForm: {},
       termOptions: [],
       courseOptions: [],
       teacherOptions: [],
@@ -135,6 +187,30 @@ export default {
         classroom: [{ required: true, message: '请输入教室', trigger: 'blur' }],
         timeSlot: [{ required: true, message: '请输入上课时间', trigger: 'blur' }],
         capacity: [{ required: true, message: '请输入容量', trigger: 'blur' }]
+      },
+      courseRules: {
+        courseCode: [
+          { required: true, message: '请输入课程号', trigger: 'blur' },
+          { min: 1, max: 32, message: '课程号长度在1-32之间', trigger: 'blur' }
+        ],
+        courseName: [
+          { required: true, message: '请输入课程名称', trigger: 'blur' },
+          { min: 1, max: 100, message: '课程名称长度在1-100之间', trigger: 'blur' }
+        ],
+        credit: [
+          { required: true, message: '请输入学分', trigger: 'blur' },
+          { pattern: /^[0-9]+(\.[0-9])?$/, message: '学分必须是数字，最多一位小数', trigger: 'blur' }
+        ],
+        creditHours: [
+          { required: true, message: '请输入学时', trigger: 'blur' },
+          { pattern: /^[0-9]+$/, message: '学时必须是整数', trigger: 'blur' }
+        ],
+        courseType: [
+          { required: true, message: '请选择课程类型', trigger: 'change' }
+        ],
+        scoreType: [
+          { required: true, message: '请选择计分制', trigger: 'change' }
+        ]
       }
     }
   },
@@ -160,9 +236,14 @@ export default {
       })
     },
     cancel() { this.open = false; this.reset() },
+    cancelCourse() { this.courseOpen = false; this.resetCourse() },
     reset() {
       this.form = { selectedCount: 0, status: '0' }
       this.resetForm('form')
+    },
+    resetCourse() {
+      this.courseForm = { status: '0' }
+      this.resetForm('courseForm')
     },
     handleQuery() { this.queryParams.pageNum = 1; this.getList() },
     resetQuery() { this.resetForm('queryForm'); this.handleQuery() },
@@ -177,6 +258,10 @@ export default {
         this.open = true
         this.title = '添加开课计划'
       })
+    },
+    handleCreateCourse() {
+      this.resetCourse()
+      this.courseOpen = true
     },
     handleUpdate(row) {
       this.reset()
@@ -199,6 +284,24 @@ export default {
         })
       })
     },
+    submitCourseForm() {
+      this.$refs.courseForm.validate(valid => {
+        if (!valid) return
+        const courseCode = this.courseForm.courseCode
+        addCourse(this.courseForm).then(() => {
+          this.$modal.msgSuccess('新增课程成功')
+          this.courseOpen = false
+          return listCourse({ pageNum: 1, pageSize: 1000 })
+        }).then(response => {
+          this.courseOptions = response.rows || []
+          const created = this.courseOptions.find(item => item.courseCode === courseCode)
+          if (created) {
+            this.form.courseId = created.courseId
+          }
+          this.resetCourse()
+        })
+      })
+    },
     handleDelete(row) {
       const ids = row.openCourseId || this.ids
       this.$modal.confirm('是否确认删除开课计划编号为"' + ids + '"的数据项？').then(() => delOpenCourse(ids)).then(() => {
@@ -209,3 +312,14 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.course-select-row {
+  display: flex;
+  gap: 8px;
+}
+
+.course-select {
+  flex: 1;
+}
+</style>

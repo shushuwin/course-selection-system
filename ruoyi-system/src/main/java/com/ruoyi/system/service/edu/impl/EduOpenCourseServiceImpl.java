@@ -35,7 +35,7 @@ public class EduOpenCourseServiceImpl implements IEduOpenCourseService
     @Override
     public List<EduOpenCourse> selectEduOpenCourseList(EduOpenCourse openCourse)
     {
-        if (!SecurityUtils.isAdmin() && SecurityUtils.hasRole("teacher"))
+        if (!isAdminUser() && SecurityUtils.hasRole("teacher"))
         {
             openCourse.setTeacherId(currentTeacher().getTeacherId());
         }
@@ -48,7 +48,7 @@ public class EduOpenCourseServiceImpl implements IEduOpenCourseService
         EduOpenCourse openCourse = openCourseMapper.selectEduOpenCourseById(openCourseId);
 
         // 教师角色只能查看自己的开课详情
-        if (!SecurityUtils.isAdmin() && SecurityUtils.hasRole("teacher"))
+        if (!isAdminUser() && SecurityUtils.hasRole("teacher"))
         {
             if (openCourse != null && !currentTeacher().getTeacherId().equals(openCourse.getTeacherId()))
             {
@@ -192,5 +192,10 @@ public class EduOpenCourseServiceImpl implements IEduOpenCourseService
             throw new ServiceException("当前用户未绑定教师档案");
         }
         return teacher;
+    }
+
+    private boolean isAdminUser()
+    {
+        return SecurityUtils.isAdmin() || SecurityUtils.hasRole("admin") || SecurityUtils.hasRole("edu_admin");
     }
 }

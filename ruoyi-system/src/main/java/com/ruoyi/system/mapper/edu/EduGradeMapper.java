@@ -28,4 +28,30 @@ public interface EduGradeMapper
 
     public List<Map<String, Object>> callCourseGradeDistribution(@Param("pOpenCourseId") Long openCourseId);
 
+    public Map<String, Object> selectStudentInfo(@Param("studentId") Long studentId);
+
+    public List<Map<String, Object>> selectStudentTranscriptDetail(@Param("studentId") Long studentId, @Param("termId") Long termId);
+
+    public List<Map<String, Object>> selectCreditCompletion(@Param("studentId") Long studentId, @Param("termId") Long termId);
+
+    public List<Map<String, Object>> selectStudentTermStats(@Param("studentId") Long studentId);
+
+    public Map<String, Object> selectStudentStats(@Param("studentId") Long studentId);
+
+    public Map<String, Object> selectAdminStats();
+
+    public List<Map<String, Object>> selectAdminTermStats();
+
+    public List<Map<String, Object>> selectAdminCourseTypeStats();
+
+    public List<Map<String, Object>> selectTopOpenCourses();
+
+    public List<Map<String, Object>> selectAppealStatusStats();
+
+    public Map<String, Object> selectTeacherStats(@Param("teacherId") Long teacherId);
+
+    public List<Map<String, Object>> selectTeacherCourseStats(@Param("teacherId") Long teacherId);
+
+    public List<Map<String, Object>> selectTeacherAppealStats(@Param("teacherId") Long teacherId);
+
 }
